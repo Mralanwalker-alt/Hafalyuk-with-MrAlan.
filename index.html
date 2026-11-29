@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HafalYuk - Kuis PAI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#f4f5fb;color:#25243a;font-family:Arial}
+header{text-align:center;padding:15px}
+header h1{color:#6558d9;margin-bottom:5px}
+.card{background:white;padding:20px;border-radius:17px;margin:14px 0;box-shadow:0 3px 12px #0001}
+button{border:0;padding:13px;border-radius:10px;background:#6558d9;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4}
+.option{display:block;width:100%;text-align:left;margin:10px 0;background:#f0efff;color:#333}
+.option.selected{border:2px solid #6558d9}
+.option.correct{background:#d8f8e1;color:#176b38}
+.option.wrong{background:#ffe0e0;color:#a22}
+.top{display:flex;justify-content:space-between;color:#777;font-size:13px}
+.bar{height:9px;background:#eee;border-radius:20px;margin:15px 0;overflow:hidden}
+#progress{height:100%;width:0;background:#6558d9}
+.hidden{display:none}
+#question{font-size:19px;line-height:1.5}
+#explanation{background:#f0efff;padding:12px;border-radius:10px;margin-top:12px}
+.center{text-align:center}
+.score{font-size:45px;color:#6558d9;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 HafalYuk</h1>
+<p>Kuis PAI Bab 1–5</p>
+</header>
+
+<div class="card" id="start">
+<h2>Persiapan Ujian PAI</h2>
+<p>30 soal pilihan ganda dari seluruh materi Bab 1–5.</p>
+<p>Materi: Al-Qur'an, hadis, tajwid, kitab Allah, akhlak, salat dan Daulah Abbasiyah.</p>
+<button onclick="mulai()">Mulai Belajar</button>
+</div>
+
+<div class="card hidden" id="quiz">
+<div class="top">
+<span id="nomor">Soal 1/30</span>
+<span id="kategori">Materi</span>
+</div>
+<div class="bar"><div id="progress"></div></div>
+<h3 id="question"></h3>
+<div id="options"></div>
+<div id="explanation" class="hidden"></div>
+<br>
+<button id="next" onclick="lanjut()" disabled>Selanjutnya</button>
+</div>
+
+<div class="card hidden center" id="hasil">
+<h2>Hasil Kuis 🎉</h2>
+<div class="score" id="score"></div>
+<p id="pesan"></p>
+<p id="benar"></p>
+<p id="salah"></p>
+<button onclick="ulang()">Ulangi Kuis</button>
+</div>
+
+<script>
+const soal=[
+{
+k:"QS. Ar-Rum",
+q:"Surah Ar-Rum merupakan surah keberapa?",
+o:["14","30","43","55"],a:1,
+e:"Ar-Rum adalah surah ke-30 dalam Al-Qur'an."
+},
+{
+k:"QS. Ar-Rum",
+q:"Surah Ar-Rum terdiri dari berapa ayat?",
+o:["50","52","60","89"],a:2,
+e:"Surah Ar-Rum terdiri dari 60 ayat."
+},
+{
+k:"QS. Ar-Rum",
+q:"Apa salah satu pesan QS. Ar-Rum tentang lingkungan?",
+o:["Merusak bumi","Menjaga bumi","Membuang sampah","Menebang semua pohon"],a:1,
+e:"Manusia dilarang membuat kerusakan di bumi."
+},
+{
+k:"QS. Az-Zukhruf",
+q:"Az-Zukhruf merupakan surah keberapa?",
+o:["30","40","43","50"],a:2,
+e:"Az-Zukhruf adalah surah ke-43."
+},
+{
+k:"QS. Az-Zukhruf",
+q:"Apa pesan penting QS. Az-Zukhruf?",
+o:["Dunia bersifat sementara","Harta adalah segalanya","Tidak perlu beribadah","Hidup hanya untuk bersenang-senang"],a:0,
+e:"Kita tidak boleh tertipu oleh kemewahan dunia."
+},
+{
+k:"QS. Ibrahim",
+q:"Surah Ibrahim merupakan surah keberapa?",
+o:["10","14","30","43"],a:1,
+e:"Surah Ibrahim adalah surah ke-14."
+},
+{
+k:"QS. Ibrahim",
+q:"Surah Ibrahim terdiri dari berapa ayat?",
+o:["52","60","89","40"],a:0,
+e:"Surah Ibrahim terdiri dari 52 ayat."
+},
+{
+k:"Hadis Bukhari",
+q:"Apa pengertian hadis?",
+o:["Perkataan manusia biasa","Perkataan, perbuatan dan ketetapan Nabi","Cerita sejarah","Pendapat ulama saja"],a:1,
+e:"Hadis adalah segala perkataan, perbuatan dan ketetapan Nabi Muhammad SAW."
+},
+{
+k:"Hadis Bukhari",
+q:"Siapa penyusun kitab Sahih Bukhari?",
+o:["Imam Muslim","Imam Bukhari","Imam Malik","Imam Syafi'i"],a:1,
+e:"Kitab Sahih Bukhari disusun oleh Imam Bukhari."
+},
+{
+k:"Tajwid",
+q:"Apa arti tafkhim?",
+o:["Membaca tipis","Membaca tebal","Membaca panjang","Membaca pendek"],a:1,
+e:"Tafkhim adalah membaca huruf dengan suara tebal."
+},
+{
+k:"Tajwid",
+q:"Apa arti tarqiq?",
+o:["Membaca tebal","Membaca samar","Membaca tipis","Membaca dengung"],a:2,
+e:"Tarqiq adalah membaca huruf dengan suara tipis."
+},
+{
+k:"Tajwid",
+q:"Berikut yang termasuk huruf isti'la adalah...",
+o:["ب","م","ق","ن"],a:2,
+e:"Huruf isti'la berjumlah tujuh: خ ص ض غ ط ق ظ."
+},
+{
+k:"Tajwid",
+q:"Lam pada lafaz Allah dibaca tebal jika sebelumnya berharakat...",
+o:["Kasrah","Fathah atau dammah","Sukun","Tanwin kasrah"],a:1,
+e:"Lam jalalah dibaca tebal setelah fathah atau dammah."
+},
+{
+k:"Kitab Allah",
+q:"Kitab Taurat diturunkan kepada Nabi...",
+o:["Daud AS","Musa AS","Isa AS","Muhammad SAW"],a:1,
+e:"Taurat diturunkan kepada Nabi Musa AS."
+},
+{
+k:"Kitab Allah",
+q:"Kitab Zabur diturunkan kepada Nabi...",
+o:["Musa AS","Isa AS","Daud AS","Muhammad SAW"],a:2,
+e:"Zabur diturunkan kepada Nabi Daud AS."
+},
+{
+k:"Kitab Allah",
+q:"Kitab Injil diturunkan kepada Nabi...",
+o:["Isa AS","Musa AS","Daud AS","Ibrahim AS"],a:0,
+e:"Injil diturunkan kepada Nabi Isa AS."
+},
+{
+k:"Kitab Allah",
+q:"Kitab Al-Qur'an diturunkan kepada Nabi...",
+o:["Musa AS","Daud AS","Isa AS","Muhammad SAW"],a:3,
+e:"Al-Qur'an diturunkan kepada Nabi Muhammad SAW."
+},
+{
+k:"Akhlak",
+q:"Apa arti amanah?",
+o:["Dapat dipercaya","Suka berbohong","Suka marah","Malas bekerja"],a:0,
+e:"Amanah adalah sikap dapat dipercaya dan bertanggung jawab."
+},
+{
+k:"Akhlak",
+q:"Apa arti jujur?",
+o:["Menyembunyikan kebenaran","Berkata sesuai kenyataan","Menipu teman","Berkata bohong"],a:1,
+e:"Jujur berarti berkata dan bertindak sesuai kenyataan."
+},
+{
+k:"Akhlak",
+q:"Contoh perilaku jujur saat ujian adalah...",
+o:["Menyontek","Membuka catatan","Mengerjakan sendiri","Meminta jawaban teman"],a:2,
+e:"Mengerjakan ujian sendiri merupakan contoh kejujuran."
+},
+{
+k:"Salat Gerhana",
+q:"Salat gerhana matahari disebut...",
+o:["Khusuf","Kusuf","Istisqa","Tahajud"],a:1,
+e:"Salat gerhana matahari disebut salat kusuf."
+},
+{
+k:"Salat Gerhana",
+q:"Salat gerhana bulan disebut...",
+o:["Kusuf","Istisqa","Khusuf","Jenazah"],a:2,
+e:"Salat gerhana bulan disebut salat khusuf."
+},
+{
+k:"Salat Gerhana",
+q:"Berapa kali rukuk dalam setiap rakaat salat gerhana?",
+o:["1 kali","2 kali","3 kali","4 kali"],a:1,
+e:"Setiap rakaat salat gerhana memiliki dua kali rukuk."
+},
+{
+k:"Salat Istisqa",
+q:"Apa tujuan salat istisqa?",
+o:["Memohon hujan","Memohon rezeki","Mendoakan jenazah","Menyambut hari raya"],a:0,
+e:"Salat istisqa dilakukan untuk memohon turunnya hujan."
+},
+{
+k:"Salat Istisqa",
+q:"Salat istisqa biasanya dilakukan sebanyak...",
+o:["1 rakaat","2 rakaat","3 rakaat","4 rakaat"],a:1,
+e:"Salat istisqa dilaksanakan dua rakaat."
+},
+{
+k:"Salat Jenazah",
+q:"Apa hukum salat jenazah?",
+o:["Sunnah","Mubah","Fardu kifayah","Makruh"],a:2,
+e:"Salat jenazah hukumnya fardu kifayah."
+},
+{
+k:"Salat Jenazah",
+q:"Berapa jumlah takbir salat jenazah?",
+o:["2","3","4","5"],a:2,
+e:"Salat jenazah memiliki empat kali takbir."
+},
+{
+k:"Abbasiyah",
+q:"Siapa pendiri Daulah Abbasiyah?",
+o:["Harun Ar-Rasyid","Abu Abbas As-Saffah","Al-Ma'mun","Al-Farabi"],a:1,
+e:"Pendiri Daulah Abbasiyah adalah Abu Abbas As-Saffah."
+},
+{
+k:"Abbasiyah",
+q:"Apa nama pusat ilmu pengetahuan terkenal di Baghdad?",
+o:["Baitul Hikmah","Masjidil Haram","Darun Nadwah","Baitul Mal"],a:0,
+e:"Baitul Hikmah merupakan pusat ilmu pengetahuan dan penerjemahan."
+},
+{
+k:"Abbasiyah",
+q:"Siapa ilmuwan terkenal dalam bidang matematika pada masa kejayaan Islam?",
+o:["Ibnu Sina","Al-Khawarizmi","Al-Farabi","Jabir bin Hayyan"],a:1,
+e:"Al-Khawarizmi terkenal dalam bidang matematika dan aljabar."
+}
+];
+
+let index=0;
+let nilai=0;
+let terjawab=false;
+let jawabanSiswa=[];
+
+function mulai(){
+ index=0;nilai=0;jawabanSiswa=[];
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("hasil").classList.add("hidden");
+ document.getElementById("quiz").classList.remove("hidden");
+ tampil();
+}
+
+function tampil(){
+ terjawab=false;
+ let s=soal[index];
+ document.getElementById("nomor").textContent="Soal "+(index+1)+"/"+soal.length;
+ document.getElementById("kategori").textContent=s.k;
+ document.getElementById("question").textContent=s.q;
+ document.getElementById("progress").style.width=((index+1)/soal.length*100)+"%";
+ document.getElementById("explanation").classList.add("hidden");
+ let box=document.getElementById("options");
+ box.innerHTML="";
+ s.o.forEach((opsi,i)=>{
+ let btn=document.createElement("button");
+ btn.className="option";
+ btn.textContent=String.fromCharCode(65+i)+". "+opsi;
+ btn.onclick=()=>pilih(i,btn);
+ box.appendChild(btn);
+ });
+ let next=document.getElementById("next");
+ next.disabled=true;
+ next.textContent=index===soal.length-1?"Lihat Nilai":"Selanjutnya";
+}
+
+function pilih(i,btn){
+ if(terjawab)return;
+ terjawab=true;
+ let s=soal[index];
+ jawabanSiswa.push(i);
+ let tombol=document.querySelectorAll(".option");
+ tombol.forEach((b,j)=>{
+ b.disabled=true;
+ if(j===s.a)b.classList.add("correct");
+ });
+ if(i===s.a){
+ nilai++;
+ }else{
+ btn.classList.add("wrong");
+ }
+ let exp=document.getElementById("explanation");
+ exp.classList.remove("hidden");
+ exp.textContent=(i===s.a?"✓ Benar! ":"✗ Kurang tepat. ")+s.e;
+ document.getElementById("next").disabled=false;
+}
+
+function lanjut(){
+ if(!terjawab)return;
+ if(index<soal.length-1){
+ index++;tampil();
+ }else{
+ selesai();
+ }
+}
+
+function selesai(){
+ document.getElementById("quiz").classList.add("hidden");
+ document.getElementById("hasil").classList.remove("hidden");
+ let skor=Math.round(nilai/soal.length*100);
+ document.getElementById("score").textContent=skor;
+ document.getElementById("benar").textContent="Jawaban benar: "+nilai;
+ document.getElementById("salah").textContent="Jawaban salah: "+(soal.length-nilai);
+ document.getElementById("pesan").textContent=
+ skor>=90?"Luar biasa! Kamu sangat siap ujian!":
+ skor>=75?"Bagus! Tingkatkan sedikit lagi!":
+ skor>=60?"Lumayan, ayo belajar lagi!":
+ "Jangan menyerah! Pelajari kembali materinya.";
+}
+
+function ulang(){
+ document.getElementById("start").classList.remove("hidden");
+ document.getElementById("hasil").classList.add("hidden");
+}
+</script>
+</body>
+</html>
